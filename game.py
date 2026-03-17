@@ -12,35 +12,40 @@ class Game:
         self.distance = 0
         self.monsters_defeated = 0
         self.weapon_damage = 5  # base damage without crafted weapon
+        self.has_cyclops_tooth = False
+        self.won = False
 
     def status(self):
         print(f"\nHealth: {self.health}, Supplies: {self.supplies}, Distance: {self.distance} miles")
+        if self.has_cyclops_tooth:
+            print("Title: Cyclops Slayer")
 
     def encounter(self):
         # Random event
-        roll = random.randint(1, 6)
-        if roll <= 3:
-            self.supplies -= random.randint(5, 15)
-            print("You foraged for food but lost some supplies.")
-        elif roll <= 5:
+        roll = random.randint(1, 4)
+        if roll <= 2:
             print("A cyclops ambushed you!")
-            while True:
-                choice = input("Do you fight (f) or run (r)? ").strip().lower()
-                if choice == 'f':
-                    self.fight_cyclops()
-                    break
-                elif choice == 'r':
-                    self.health -= random.randint(5, 20)
-                    print("You flee and suffer some wounds.")
-                    break
-                else:
-                    print("Invalid choice")
+            if random.choice([True, False]):
+                print("The cyclops eats you!")
+                self.health = 0
+            else:
+                while True:
+                    choice = input("Do you fight (f) or run (r)? ").strip().lower()
+                    if choice == 'f':
+                        self.fight_cyclops()
+                        break
+                    elif choice == 'r':
+                        self.health -= random.randint(5, 20)
+                        print("You flee and suffer some wounds.")
+                        break
+                    else:
+                        print("Invalid choice")
         else:
             print("You spotted a cyclops!")
             self.fight_cyclops()
 
     def fight_cyclops(self):
-        cyclops_health = 50
+        cyclops_health = 50 * (2 ** self.monsters_defeated)
         while cyclops_health > 0 and self.health > 0:
             action = input("Do you fight (f) or flee (r)? ").strip().lower()
             if action == 'f':
@@ -50,6 +55,9 @@ class Game:
                 if cyclops_health <= 0:
                     print("You have slain the cyclops!")
                     self.monsters_defeated += 1
+                    if not self.has_cyclops_tooth and random.choice([True, False]):
+                        self.has_cyclops_tooth = True
+                        print("You obtain a cyclops tooth! You are now known as the Cyclops Slayer!")
                     break
                 self.health -= random.randint(5, 15)
                 print("The cyclops hits back!")
@@ -86,7 +94,7 @@ class Game:
                     self.health -= random.randint(5, 15)
                     print(f"You battle the cyclops for {damage} damage and take some hits.")
                     if self.health <= 0:
-                        print("The cyclops overpowers you.")
+                        print("The cyclops overpowers you and eats you!")
                     else:
                         print("You managed to escape the fight!")
                     break
@@ -114,9 +122,13 @@ class Game:
             if self.supplies < 10:
                 print("Not enough supplies for a potion.")
             else:
-                self.supplies -= 10
-                self.health = min(100, self.health + 20)
-                print("You brew a potion and regain health.")
+                if self.health == 100:
+                    print("You overdid it! The potion causes a heart attack and you die.")
+                    self.health = 0
+                else:
+                    self.supplies -= 10
+                    self.health = min(100, self.health + 20)
+                    print("You brew a potion and regain health.")
         elif choice == '2':
             if self.supplies < 15:
                 print("Not enough supplies for a wooden sword.")
@@ -142,8 +154,12 @@ class Game:
             print("Invalid crafting choice.")
 
     def check_game_over(self):
+        if self.monsters_defeated >= 5:
+            self.won = True
+            print("Congratulations! You have slain 5 cyclops and beaten the game!")
+            return True
         if self.health <= 0:
-            print("You have died on your journey.")
+            print("The cyclops has eaten you!")
             return True
         if self.supplies <= 0:
             print("You've run out of supplies and cannot continue.")
@@ -167,10 +183,24 @@ class Game:
             else:
                 print("Invalid option.")
             if self.check_game_over():
-                break
-        print(f"Game over. Distance traveled: {self.distance} miles, cyclops slain: {self.monsters_defeated}")
+                if self.won:
+                    return 'won'
+                else:
+                    choice = input("Do you want to play again? (y/n) ").strip().lower()
+                    if choice == 'y':
+                        return 'restart'
+                    else:
+                        return 'quit'
 
 
 if __name__ == '__main__':
-    game = Game()
-    game.play()
+    while True:
+        game = Game()
+        result = game.play()
+        print(f"Game over. Distance traveled: {game.distance} miles, cyclops slain: {game.monsters_defeated}")
+        if result == 'won':
+            print("You won!")
+        elif result == 'restart':
+            continue
+        else:
+            break
